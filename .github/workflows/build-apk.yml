@@ -27,6 +27,14 @@ jobs:
         run: |
           mkdir -p www
           cp -r *.html *.js *.css *.json assets src public www/ 2>/dev/null || true
+          if [ ! -f www/index.html ]; then
+            FIRST_HTML=$(find . -maxdepth 3 -not -path './node_modules*' -not -path './www*' -name '*.html' | head -n 1)
+            if [ -n "$FIRST_HTML" ]; then
+              cp "$FIRST_HTML" www/index.html
+            else
+              echo "<!DOCTYPE html><html><body><h1>Daniel App</h1></body></html>" > www/index.html
+            fi
+          fi
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Daniel App" "com.daniel.app" --web-dir=www
