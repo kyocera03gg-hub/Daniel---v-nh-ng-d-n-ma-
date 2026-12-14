@@ -23,15 +23,13 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Web App
+      - name: Prepare Web Files and Install Capacitor
         run: |
-          npm install
-          npm run build
-
-      - name: Add Capacitor and Android
-        run: |
+          mkdir -p www
+          cp -r *.html *.js *.css *.json assets src public www/ 2>/dev/null || true
+          npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Daniel App" "com.daniel.app" --web-dir=dist
+          npx cap init "Daniel App" "com.daniel.app" --web-dir=www
           npx cap add android
 
       - name: Build Debug APK
