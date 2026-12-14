@@ -1,0 +1,6 @@
+{
+  "name": "Sổ Thu Chi",
+  "description": "Ứng dụng quản lý thu chi thông minh, dự báo dòng tiền v4, ngân sách, sổ nợ và đồng bộ song song điện thoại & máy tính (Web).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

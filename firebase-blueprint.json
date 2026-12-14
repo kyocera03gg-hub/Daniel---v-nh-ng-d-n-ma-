@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "LedgerSettings": {
+      "title": "LedgerSettings",
+      "description": "Global ledger configuration and dismissed reminder keys for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "limit": { "type": "integer" },
+        "goal": { "type": "integer" },
+        "salary": { "type": "integer" },
+        "dayLimit": { "type": "integer" },
+        "dismissedKeys": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "limit", "goal", "salary", "dayLimit", "dismissedKeys", "createdAt", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Cash wallet, bank account, credit card, or term deposit.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "kind": { "type": "string", "enum": ["cash", "bank", "credit", "deposit"] },
+        "open": { "type": "integer" },
+        "bank": { "type": "string" },
+        "tail": { "type": "string" },
+        "limit": { "type": "integer" },
+        "stmt": { "type": "integer" },
+        "due": { "type": "integer" },
+        "rate": { "type": "number" },
+        "start": { "type": "string" },
+        "mature": { "type": "string" },
+        "matured": { "type": "boolean" },
+        "lastRecon": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "kind", "open", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Income or expense category with auto-classification keywords and monthly budget.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["expense", "income"] },
+        "color": { "type": "string" },
+        "kw": { "type": "array" },
+        "budget": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "type", "color", "kw", "budget", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income, expense, or inter-wallet transfer record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["expense", "income", "transfer"] },
+        "amount": { "type": "integer" },
+        "date": { "type": "string" },
+        "wallet": { "type": "string" },
+        "toWallet": { "type": "string" },
+        "cat": { "type": "string" },
+        "note": { "type": "string" },
+        "event": { "type": "string" },
+        "conf": { "type": "number" },
+        "why": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "type", "amount", "date", "wallet", "cat", "note", "conf", "why", "createdAt", "updatedAt"]
+    },
+    "Debt": {
+      "title": "Debt",
+      "description": "Lending or borrowing ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dir": { "type": "string", "enum": ["lend", "borrow"] },
+        "name": { "type": "string" },
+        "amt": { "type": "integer" },
+        "due": { "type": "string" },
+        "note": { "type": "string" },
+        "paid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "dir", "name", "amt", "paid", "createdAt", "updatedAt"]
+    },
+    "RecurringItem": {
+      "title": "RecurringItem",
+      "description": "Monthly fixed income or expense schedule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["expense", "income"] },
+        "amt": { "type": "integer" },
+        "cat": { "type": "string" },
+        "wal": { "type": "string" },
+        "day": { "type": "integer" },
+        "note": { "type": "string" },
+        "next": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "type", "amt", "cat", "wal", "day", "note", "next", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Financial target with contribution history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "goalType": { "type": "string", "enum": ["emergency", "travel", "purchase", "study", "other"] },
+        "target": { "type": "integer" },
+        "saved": { "type": "integer" },
+        "date": { "type": "string" },
+        "prio": { "type": "integer" },
+        "note": { "type": "string" },
+        "contrib": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "goalType", "target", "saved", "prio", "contrib", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Step-by-step savings challenge campaign.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "campType": { "type": "string", "enum": ["goal", "ladder"] },
+        "target": { "type": "integer" },
+        "unit": { "type": "integer" },
+        "days": { "type": "integer" },
+        "start": { "type": "string" },
+        "done": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "campType", "target", "unit", "days", "start", "done", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LedgerSettings" },
+      "description": "User ledger settings and dismissed reminder keys."
+    },
+    "/users/{userId}/wallets/{walletId}": {
+      "schema": { "$ref": "#/entities/Wallet" },
+      "description": "User wallets, bank accounts, credit cards, and deposits."
+    },
+    "/users/{userId}/categories/{catId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User income and expense categories with budgets."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User financial transactions."
+    },
+    "/users/{userId}/debts/{debtId}": {
+      "schema": { "$ref": "#/entities/Debt" },
+      "description": "User lending and borrowing records."
+    },
+    "/users/{userId}/recurring/{recId}": {
+      "schema": { "$ref": "#/entities/RecurringItem" },
+      "description": "User recurring monthly bills and income."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "User financial savings goals."
+    },
+    "/users/{userId}/campaigns/{campId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "User savings campaigns."
+    }
+  }
+}

@@ -1,0 +1,273 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampsCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsUpdate(data, oldData) {
+      return data.createdAt == oldData.createdAt &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. LedgerSettings
+    function isValidLedgerSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.limit is int && data.limit >= 0 &&
+             data.goal is int && data.goal >= 0 &&
+             data.salary is int && data.salary >= 0 &&
+             data.dayLimit is int && data.dayLimit >= 0 &&
+             data.dismissedKeys is list && data.dismissedKeys.size() <= 500 &&
+             (data.dismissedKeys.size() == 0 || data.dismissedKeys[0] is string);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(settingId) &&
+                       incoming().keys().hasAll(['userId', 'limit', 'goal', 'salary', 'dayLimit', 'dismissedKeys', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'limit', 'goal', 'salary', 'dayLimit', 'dismissedKeys', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidLedgerSettings(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(settingId) &&
+                       isValidLedgerSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['limit', 'goal', 'salary', 'dayLimit', 'dismissedKeys', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    // 2. Wallet
+    function isValidWallet(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.kind is string && data.kind in ['cash', 'bank', 'credit', 'deposit'] &&
+             data.open is int &&
+             (!('bank' in data) || (data.bank is string && data.bank.size() <= 80)) &&
+             (!('tail' in data) || (data.tail is string && data.tail.size() <= 10)) &&
+             (!('limit' in data) || (data.limit is int && data.limit >= 0)) &&
+             (!('stmt' in data) || (data.stmt is int && data.stmt >= 0 && data.stmt <= 31)) &&
+             (!('due' in data) || (data.due is int && data.due >= 0 && data.due <= 31)) &&
+             (!('rate' in data) || (data.rate is number && data.rate >= 0 && data.rate <= 100)) &&
+             (!('start' in data) || (data.start is string && data.start.size() <= 20)) &&
+             (!('mature' in data) || (data.mature is string && data.mature.size() <= 20)) &&
+             (!('matured' in data) || data.matured is bool) &&
+             (!('lastRecon' in data) || (data.lastRecon is string && data.lastRecon.size() <= 20));
+    }
+
+    match /users/{userId}/wallets/{walletId} {
+      allow get: if isOwner(userId) && isValidId(walletId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(walletId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'kind', 'open', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'kind', 'open', 'bank', 'tail', 'limit', 'stmt', 'due', 'rate', 'start', 'mature', 'matured', 'lastRecon', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidWallet(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(walletId) &&
+                       isValidWallet(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kind', 'open', 'bank', 'tail', 'limit', 'stmt', 'due', 'rate', 'start', 'mature', 'matured', 'lastRecon', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(walletId);
+    }
+
+    // 3. Category
+    function isValidCategory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.type is string && data.type in ['expense', 'income'] &&
+             data.color is string && data.color.size() >= 1 && data.color.size() <= 20 &&
+             data.kw is list && data.kw.size() <= 200 &&
+             (data.kw.size() == 0 || data.kw[0] is string) &&
+             data.budget is int && data.budget >= 0;
+    }
+
+    match /users/{userId}/categories/{catId} {
+      allow get: if isOwner(userId) && isValidId(catId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(catId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'type', 'color', 'kw', 'budget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'type', 'color', 'kw', 'budget', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidCategory(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(catId) &&
+                       isValidCategory(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'color', 'kw', 'budget', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(catId);
+    }
+
+    // 4. Transaction
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.type is string && data.type in ['expense', 'income', 'transfer'] &&
+             data.amount is int && data.amount > 0 &&
+             data.date is string && data.date.size() == 10 &&
+             data.wallet is string && data.wallet.size() >= 1 && data.wallet.size() <= 128 &&
+             (!('toWallet' in data) || (data.toWallet is string && data.toWallet.size() <= 128)) &&
+             data.cat is string && data.cat.size() <= 128 &&
+             data.note is string && data.note.size() <= 300 &&
+             (!('event' in data) || (data.event is string && data.event.size() <= 100)) &&
+             data.conf is number && data.conf >= 0 && data.conf <= 1 &&
+             data.why is list && data.why.size() <= 20 &&
+             (data.why.size() == 0 || data.why[0] is string);
+    }
+
+    match /users/{userId}/transactions/{txId} {
+      allow get: if isOwner(userId) && isValidId(txId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(txId) &&
+                       incoming().keys().hasAll(['userId', 'type', 'amount', 'date', 'wallet', 'cat', 'note', 'conf', 'why', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'type', 'amount', 'date', 'wallet', 'toWallet', 'cat', 'note', 'event', 'conf', 'why', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidTransaction(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(txId) &&
+                       isValidTransaction(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'date', 'wallet', 'toWallet', 'cat', 'note', 'event', 'conf', 'why', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(txId);
+    }
+
+    // 5. Debt
+    function isValidDebt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dir is string && data.dir in ['lend', 'borrow'] &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.amt is int && data.amt > 0 &&
+             (!('due' in data) || (data.due is string && data.due.size() <= 20)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.paid is bool;
+    }
+
+    match /users/{userId}/debts/{debtId} {
+      allow get: if isOwner(userId) && isValidId(debtId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(debtId) &&
+                       incoming().keys().hasAll(['userId', 'dir', 'name', 'amt', 'paid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dir', 'name', 'amt', 'due', 'note', 'paid', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidDebt(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(debtId) &&
+                       isValidDebt(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['dir', 'name', 'amt', 'due', 'note', 'paid', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(debtId);
+    }
+
+    // 6. RecurringItem
+    function isValidRecurring(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.type is string && data.type in ['expense', 'income'] &&
+             data.amt is int && data.amt > 0 &&
+             data.cat is string && data.cat.size() >= 1 && data.cat.size() <= 128 &&
+             data.wal is string && data.wal.size() >= 1 && data.wal.size() <= 128 &&
+             data.day is int && data.day >= 1 && data.day <= 31 &&
+             data.note is string && data.note.size() >= 1 && data.note.size() <= 200 &&
+             data.next is string && data.next.size() <= 20;
+    }
+
+    match /users/{userId}/recurring/{recId} {
+      allow get: if isOwner(userId) && isValidId(recId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(recId) &&
+                       incoming().keys().hasAll(['userId', 'type', 'amt', 'cat', 'wal', 'day', 'note', 'next', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'type', 'amt', 'cat', 'wal', 'day', 'note', 'next', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidRecurring(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(recId) &&
+                       isValidRecurring(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amt', 'cat', 'wal', 'day', 'note', 'next', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(recId);
+    }
+
+    // 7. SavingsGoal
+    function isValidSavingsGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.goalType is string && data.goalType in ['emergency', 'travel', 'purchase', 'study', 'other'] &&
+             data.target is int && data.target > 0 &&
+             data.saved is int && data.saved >= 0 &&
+             (!('date' in data) || (data.date is string && data.date.size() <= 20)) &&
+             data.prio is int && data.prio >= 1 && data.prio <= 3 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.contrib is list && data.contrib.size() <= 500;
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow get: if isOwner(userId) && isValidId(goalId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(goalId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'goalType', 'target', 'saved', 'prio', 'contrib', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'goalType', 'target', 'saved', 'date', 'prio', 'note', 'contrib', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidSavingsGoal(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(goalId) &&
+                       isValidSavingsGoal(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'goalType', 'target', 'saved', 'date', 'prio', 'note', 'contrib', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+
+    // 8. Campaign
+    function isValidCampaign(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.campType is string && data.campType in ['goal', 'ladder'] &&
+             data.target is int && data.target >= 0 &&
+             data.unit is int && data.unit >= 0 &&
+             data.days is int && data.days >= 1 && data.days <= 3660 &&
+             data.start is string && data.start.size() <= 20 &&
+             data.done is map;
+    }
+
+    match /users/{userId}/campaigns/{campId} {
+      allow get: if isOwner(userId) && isValidId(campId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(campId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'campType', 'target', 'unit', 'days', 'start', 'done', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'campType', 'target', 'unit', 'days', 'start', 'done', 'createdAt', 'updatedAt']) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidCampaign(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(campId) &&
+                       isValidCampaign(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidTimestampsUpdate(incoming(), existing()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'campType', 'target', 'unit', 'days', 'start', 'done', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(campId);
+    }
+  }
+}
